@@ -8,4 +8,6 @@ test-results/
 !.env.example
 .venv/
 dist/
+build/
+*.egg-info/
 playwright-report/

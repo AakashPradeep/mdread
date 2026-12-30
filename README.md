@@ -28,6 +28,38 @@ Homebrew installs the required Python interpreter and bundled offline assets.
 If you previously installed into `~/bin`, use `which -a mdread` to check which
 installation your shell selects.
 
+## Install as a Python package
+
+Once the updated package source is pushed to the public GitHub repository,
+anyone with Python 3.10+ and Git can install directly from GitHub. A virtual
+environment is recommended (macOS/Linux commands shown):
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install git+https://github.com/AakashPradeep/mdread.git
+mdread ~/Documents/notes.md
+```
+
+On Windows, activate the environment in PowerShell with
+`.venv\Scripts\Activate.ps1` and use a Windows document path.
+
+Alternatively, from a source checkout, install into a virtual environment:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install .
+mdread README.md
+python -m mdread README.md
+```
+
+The package includes offline assets and license notices and has no Python
+runtime dependencies. Python 3.10 or newer is required. Installing from GitHub
+or a local checkout does not require a PyPI release. The shorter command
+`pip install mdread` is available only after this project is published to PyPI;
+building and checking distributions locally does not publish them.
+
 ## Install in ~/bin
 
 The complete runtime, including offline libraries and this README, can be
@@ -144,9 +176,32 @@ Windows. Set `MDREAD_CHROME=/path/to/chromium` to use a specific Chromium
 executable. If Chrome is unavailable, install Playwright Chromium with
 `npx playwright install chromium`; the tests automatically use that fallback.
 Set `MDREAD_PYTHON=/path/to/python` if Python is not available as `python3`.
-Versions and license notices are preserved under `vendor/`; `package-lock.json`
+Versions and license notices are preserved under `src/mdread/vendor/`; `package-lock.json`
 records the development dependency tree. Third-party notices remain part of
 the distributed kit.
+
+## Build Python distributions
+
+The source uses a `src/mdread/` package with separate CLI, renderer and Q&A
+modules. Templates and offline vendor assets live inside that package.
+`mdread.py` and `./mdread` remain compatibility launchers for source checkouts;
+`install.py` copies an independent runtime using the same package layout.
+
+Build and validate a wheel and source distribution in a development environment:
+
+```bash
+python3 -m venv .venv
+. .venv/bin/activate
+python -m pip install build twine
+python -m build
+python -m twine check dist/*
+python tests/check_distribution.py
+```
+
+The distributions are written to `dist/`. These commands do not publish to PyPI.
+The build backend requires setuptools 77+ for SPDX license metadata support.
+Keep `src/mdread/LICENSE` and `src/mdread/NOTICE` identical to their root copies;
+the package needs them when embedding notices in exported HTML.
 
 ## Publish a Homebrew release (maintainers)
 
@@ -155,7 +210,7 @@ The tap is a separate public GitHub repository,
 Homebrew refers to it as `AakashPradeep/tap`. These commands require Git,
 Homebrew and the GitHub CLI (`gh`); run `gh auth login` if needed.
 
-First commit and push the release's runtime files, `vendor/`, README, LICENSE
+First commit and push the release's runtime files under `src/mdread/`, README, LICENSE
 and NOTICE to the mdread repository. Then tag that commit:
 
 ```bash
@@ -207,12 +262,12 @@ class Mdread < Formula
   depends_on "python@3.12"
 
   def install
-    libexec.install "mdread.py", "reader.html", "reader.js", "reader.css",
-                    "README.md", "LICENSE", "NOTICE", "vendor"
+    libexec.install "src", "README.md", "LICENSE", "NOTICE"
 
     (bin/"mdread").write <<~EOS
       #!/bin/bash
-      exec "#{Formula["python@3.12"].opt_bin}/python3.12" "#{libexec}/mdread.py" "$@"
+      export PYTHONPATH="#{libexec}/src"
+      exec "#{Formula["python@3.12"].opt_bin}/python3.12" -m mdread "$@"
     EOS
   end
 
@@ -264,7 +319,7 @@ The original mdread code and documentation are licensed under the
 [Apache License 2.0](LICENSE). See [NOTICE](NOTICE) for attribution.
 Bundled libraries retain their upstream licenses; they are not relicensed as
 mdread code. Complete collected notices are in
-[vendor/THIRD-PARTY-NOTICES.txt](vendor/THIRD-PARTY-NOTICES.txt).
+[src/mdread/vendor/THIRD-PARTY-NOTICES.txt](src/mdread/vendor/THIRD-PARTY-NOTICES.txt).
 Exported HTML includes these notices, and the installer preserves them.
 
 No Adobe copyright notice was found in the authored files or collected upstream

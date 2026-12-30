@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const target = path.join(root, "vendor");
+const target = path.join(root, "src", "mdread", "vendor");
 await mkdir(target, { recursive: true });
 const files = [
   ["marked", "lib/marked.umd.js", "marked.js", "LICENSE.md"],
@@ -19,7 +19,7 @@ for (const [name, source, output, license] of files) {
   await copyFile(path.join(packageRoot, license), path.join(target, `${name}-LICENSE.txt`));
 }
 await writeFile(path.join(target, "versions.json"), `${JSON.stringify(versions, null, 2)}\n`);
-console.log("Offline rendering libraries and license notices copied to vendor/.");
+console.log("Offline rendering libraries and license notices copied to src/mdread/vendor/.");
 
 // Include the full production dependency closure conservatively, even when a
 // package is used only while building Mermaid. Keep upstream notices intact.
@@ -38,7 +38,8 @@ for (const [location, metadata] of Object.entries(lock.packages).sort()) {
   notices.push(`\n${"=".repeat(72)}\n${info.name}@${info.version} (${info.license || "see below"})`);
   for (const name of names) {
     if (!(await stat(path.join(directory, name))).isFile()) continue;
-    notices.push(`--- ${name} ---\n${await readFile(path.join(directory, name), "utf8")}`);
+    const notice = (await readFile(path.join(directory, name), "utf8")).replace(/\r\n/g, "\n");
+    notices.push(`--- ${name} ---\n${notice}`);
   }
 }
 await writeFile(path.join(target, "THIRD-PARTY-NOTICES.txt"), notices.join("\n\n") + "\n");

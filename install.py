@@ -10,7 +10,7 @@ import tempfile
 
 
 ROOT = Path(__file__).resolve().parent
-RUNTIME = ["mdread", "mdread.py", "reader.html", "reader.js", "reader.css", "README.md", "LICENSE", "NOTICE"]
+RUNTIME = ["mdread", "mdread.py", "README.md", "LICENSE", "NOTICE"]
 
 
 def install(binary_directory):
@@ -18,7 +18,9 @@ def install(binary_directory):
     runtime = binary_directory / "mdread-lib"
     launcher = binary_directory / "mdread"
     sources = {name: ROOT / name for name in RUNTIME}
-    sources.update({f"vendor/{file.name}": file for file in (ROOT / "vendor").iterdir() if file.is_file()})
+    sources.update({file.relative_to(ROOT).as_posix(): file
+                    for file in (ROOT / "src" / "mdread").rglob("*")
+                    if file.is_file() and "__pycache__" not in file.parts})
     for source in sources.values():
         if not source.is_file() or source.is_symlink():
             raise ValueError(f"Missing/unsupported runtime file: {source.name}")
@@ -28,7 +30,7 @@ def install(binary_directory):
     if runtime.exists() or runtime.is_symlink():
         if runtime.is_symlink() or not runtime.is_dir():
             raise ValueError(f"Existing runtime preserved: {runtime}")
-        files = {file.relative_to(runtime).as_posix() for file in runtime.rglob("*") if file.is_file()}
+        files = {file.relative_to(runtime).as_posix() for file in runtime.rglob("*") if file.is_file() and "__pycache__" not in file.parts}
         if files != set(sources) or any(
             (runtime / name).is_symlink() or (runtime / name).read_bytes() != source.read_bytes()
             for name, source in sources.items()

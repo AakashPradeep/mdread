@@ -1,0 +1,4 @@
+include mdread mdread.py install.py
+include package.json package-lock.json
+recursive-include scripts *.mjs
+recursive-include tests *.py *.mjs *.md

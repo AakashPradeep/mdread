@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mdread"
+version = "0.1.0"
+description = "Zero-server offline Markdown and Mermaid reader"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+dependencies = []
+
+[project.scripts]
+mdread = "mdread.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/AakashPradeep/mdread"
+Repository = "https://github.com/AakashPradeep/mdread"
+Issues = "https://github.com/AakashPradeep/mdread/issues"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+namespaces = false
+
+[tool.setuptools.package-data]
+mdread = ["templates/*", "vendor/*", "LICENSE", "NOTICE"]

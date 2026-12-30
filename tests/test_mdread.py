@@ -1,4 +1,4 @@
-import importlib.util
+import sys
 from pathlib import Path
 import tempfile
 import unittest
@@ -7,14 +7,16 @@ from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
 
 
 class ReaderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        spec = importlib.util.spec_from_file_location("mdread", ROOT / "mdread.py")
-        cls.reader = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(cls.reader)
+        from mdread import cli, qa, renderer
+        cls.reader = cli
+        cls.qa = qa
+        cls.renderer = renderer
 
     def test_cache_directory_respects_platform_and_overrides(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -59,7 +61,7 @@ class ReaderTests(unittest.TestCase):
                 self.reader.read_markdown(path)
 
     def test_question_context_contains_line_numbers(self):
-        prompt = self.reader.document_context(Path("doc.md"), "# Heading\nSome fact.")
+        prompt = self.qa.document_context(Path("doc.md"), "# Heading\nSome fact.")
         self.assertIn("L1: # Heading", prompt)
         self.assertIn("L2: Some fact.", prompt)
 
@@ -74,9 +76,9 @@ class ReaderTests(unittest.TestCase):
                 return SimpleNamespace(returncode=0, stdout='{"mcpServers":{"example":{}}}', stderr="")
             return SimpleNamespace(returncode=0)
 
-        with patch.object(self.reader.shutil, "which", return_value="/usr/bin/copilot"):
-            with patch.object(self.reader.subprocess, "run", side_effect=fake_run):
-                result = self.reader.ask_document(Path("note.md"), "A fact.", "Explain; $(do-not-run)")
+        with patch.object(self.qa.shutil, "which", return_value="/usr/bin/copilot"):
+            with patch.object(self.qa.subprocess, "run", side_effect=fake_run):
+                result = self.qa.ask_document(Path("note.md"), "A fact.", "Explain; $(do-not-run)")
         command, kwargs = calls[-1]
         self.assertEqual(result, 0)
         self.assertNotIn("shell", kwargs)
@@ -90,7 +92,7 @@ class ReaderTests(unittest.TestCase):
 
     def test_large_qa_input_is_rejected_not_silently_truncated(self):
         with self.assertRaisesRegex(ValueError, "too large"):
-            self.reader.ask_document(Path("large.md"), "x" * (self.reader.MAX_ASK_CHARS + 1), "Why?")
+            self.qa.ask_document(Path("large.md"), "x" * (self.qa.MAX_ASK_CHARS + 1), "Why?")
 
     def test_export_refuses_to_overwrite_and_preserves_input(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -133,8 +135,10 @@ class ReaderTests(unittest.TestCase):
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("document-data", output.read_text())
             self.assertTrue((target / "mdread-lib/README.md").is_file())
-            for name in ["LICENSE", "NOTICE", "vendor/THIRD-PARTY-NOTICES.txt"]:
+            for name in ["LICENSE", "NOTICE", "src/mdread/vendor/THIRD-PARTY-NOTICES.txt"]:
                 self.assertEqual((target / "mdread-lib" / name).read_bytes(), (ROOT / name).read_bytes())
+            result = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
 
     def test_install_preserves_an_existing_command(self):
         import sys
