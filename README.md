@@ -15,6 +15,19 @@ cd mdread
 ./mdread "/any/path/with spaces/notes.md"
 ```
 
+## Install with Homebrew
+
+Once the public tap and release described below are published:
+
+```bash
+brew install AakashPradeep/tap/mdread
+mdread ~/Documents/notes.md
+```
+
+Homebrew installs the required Python interpreter and bundled offline assets.
+If you previously installed into `~/bin`, use `which -a mdread` to check which
+installation your shell selects.
+
 ## Install in ~/bin
 
 The complete runtime, including offline libraries and this README, can be
@@ -134,6 +147,108 @@ Set `MDREAD_PYTHON=/path/to/python` if Python is not available as `python3`.
 Versions and license notices are preserved under `vendor/`; `package-lock.json`
 records the development dependency tree. Third-party notices remain part of
 the distributed kit.
+
+## Publish a Homebrew release (maintainers)
+
+The tap is a separate public GitHub repository,
+[`AakashPradeep/homebrew-tap`](https://github.com/AakashPradeep/homebrew-tap).
+Homebrew refers to it as `AakashPradeep/tap`. These commands require Git,
+Homebrew and the GitHub CLI (`gh`); run `gh auth login` if needed.
+
+First commit and push the release's runtime files, `vendor/`, README, LICENSE
+and NOTICE to the mdread repository. Then tag that commit:
+
+```bash
+cd /path/to/mdread
+git status
+git tag v0.1.0
+git push origin main
+git push origin v0.1.0
+```
+
+The tag makes the source archive available without a separate GitHub Release.
+Do not move or replace a published release tag. Download the archive and
+calculate its checksum:
+
+```bash
+curl -fL \
+  https://github.com/AakashPradeep/mdread/archive/refs/tags/v0.1.0.tar.gz \
+  -o /tmp/mdread-v0.1.0.tar.gz
+shasum -a 256 /tmp/mdread-v0.1.0.tar.gz
+```
+
+Create a separate directory alongside the mdread source checkout:
+
+```bash
+cd /path/to
+mkdir -p homebrew-tap/Formula
+cd homebrew-tap
+```
+
+Its layout is:
+
+```text
+homebrew-tap/
+└── Formula/
+    └── mdread.rb
+```
+
+Save the following as `Formula/mdread.rb`, replacing
+`REPLACE_WITH_RELEASE_SHA256` with the 64-character checksum from above:
+
+```ruby
+class Mdread < Formula
+  desc "Zero-server offline Markdown and Mermaid reader"
+  homepage "https://github.com/AakashPradeep/mdread"
+  url "https://github.com/AakashPradeep/mdread/archive/refs/tags/v0.1.0.tar.gz"
+  sha256 "REPLACE_WITH_RELEASE_SHA256"
+  license "Apache-2.0"
+
+  depends_on "python@3.12"
+
+  def install
+    libexec.install "mdread.py", "reader.html", "reader.js", "reader.css",
+                    "README.md", "LICENSE", "NOTICE", "vendor"
+
+    (bin/"mdread").write <<~EOS
+      #!/bin/bash
+      exec "#{Formula["python@3.12"].opt_bin}/python3.12" "#{libexec}/mdread.py" "$@"
+    EOS
+  end
+
+  test do
+    (testpath/"sample.md").write "# Homebrew test\n\nOffline Markdown works.\n"
+    system bin/"mdread", testpath/"sample.md",
+           "--output", testpath/"sample.html", "--no-open"
+    assert_path_exists testpath/"sample.html"
+    assert_match "Homebrew test", (testpath/"sample.html").read
+  end
+end
+```
+
+Publish the new tap repository from the `homebrew-tap` directory:
+
+```bash
+git init -b main
+git add Formula/mdread.rb
+git commit -m "Add mdread 0.1.0 formula"
+gh repo create AakashPradeep/homebrew-tap --public --source=. --remote=origin --push
+```
+
+Install and verify the published formula:
+
+```bash
+brew tap AakashPradeep/tap
+brew install --build-from-source AakashPradeep/tap/mdread
+brew test AakashPradeep/tap/mdread
+mdread --help
+```
+
+For future releases, publish a new version tag, update the formula's archive URL
+and checksum, commit and push the tap changes, and verify the new installation.
+Users can then run `brew update` and `brew upgrade AakashPradeep/tap/mdread`.
+See the [Homebrew tap guide](https://docs.brew.sh/How-to-Create-and-Maintain-a-Tap)
+for more details.
 
 ## Validation
 
