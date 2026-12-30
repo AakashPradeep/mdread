@@ -1,0 +1,23 @@
+{
+  "name": "mdread-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Serverless local Markdown and Mermaid reader",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "test": "node --test tests/reader.test.mjs"
+  },
+  "dependencies": {
+    "dompurify": "3.3.1",
+    "marked": "15.0.12",
+    "mermaid": "11.12.2"
+  },
+  "devDependencies": {
+    "playwright": "1.58.2"
+  },
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AakashPradeep/mdread.git"
+  }
+}

@@ -1,0 +1,6 @@
+#!/bin/sh
+exec python3 -c '
+import pathlib, runpy, sys
+script = pathlib.Path(sys.argv.pop(1)).resolve().with_name("mdread.py")
+runpy.run_path(str(script), run_name="__main__")
+' "$0" "$@"

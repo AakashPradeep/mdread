@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'nonce-@@NONCE@@'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>@@TITLE@@ — mdread</title>
+  <style>@@STYLE@@</style>
+</head>
+<body>
+  <header class="topbar">
+    <button id="contents-toggle" aria-label="Toggle table of contents" title="Toggle contents">☰</button>
+    <strong class="brand">mdread<span>offline</span></strong>
+    <span id="filename" class="filename"></span>
+    <div class="actions">
+      <label class="file-button" for="file-picker">Open .md</label>
+      <input id="file-picker" type="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+      <button id="source-toggle" aria-pressed="false">Source</button>
+      <button id="theme-toggle" aria-label="Switch color theme">Dark</button>
+      <button id="print">Print / PDF</button>
+    </div>
+  </header>
+  <div class="workspace">
+    <aside id="sidebar" aria-label="Table of contents">
+      <div class="sidebar-title">CONTENTS</div>
+      <nav id="toc"></nav>
+      <div class="sidebar-help">Drop any Markdown file here.<br>No server. No network for reading.<br><br>AI Q&amp;A from your terminal:<br><code>mdread file.md --ask "…"</code></div>
+    </aside>
+    <main>
+      <div class="findbar">
+        <input id="search" type="search" placeholder="Find in this document…" aria-label="Find in document">
+        <span id="matches" aria-live="polite"></span>
+      </div>
+      <div id="status" role="status">Opening document…</div>
+      <article id="content"></article>
+      <pre id="source" hidden></pre>
+    </main>
+  </div>
+  <script nonce="@@NONCE@@" id="document-data" type="application/json">@@DATA@@</script>
+  @@SCRIPTS@@
+<template id="third-party-notices">@@NOTICES@@</template>
+</body>
+</html>
